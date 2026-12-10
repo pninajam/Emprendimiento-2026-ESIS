@@ -4,7 +4,7 @@ param(
 )
 
 $ErrorActionPreference = 'Stop'
-$envFile = Join-Path $PSScriptRoot '..\web-app\.env'
+$envFile = Join-Path $PSScriptRoot '.\.env'
 
 if (-not (Test-Path -LiteralPath $envFile -PathType Leaf)) {
     Write-Error 'No se encontró web-app\.env. Configura VITE_SUPABASE_URL y VITE_SUPABASE_ANON_KEY.'
