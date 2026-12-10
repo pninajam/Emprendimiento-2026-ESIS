@@ -1,0 +1,51 @@
+import 'dart:async';
+
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_map/flutter_map.dart';
+import 'package:geolocator/geolocator.dart';
+import 'package:latlong2/latlong.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
+import 'package:url_launcher/url_launcher.dart';
+
+import 'data/public_catalog_repository.dart';
+import 'models/poi.dart';
+
+export 'models/poi.dart';
+
+part 'app/app_shell.dart';
+part 'data/sample_pois.dart';
+part 'features/home_page.dart';
+part 'features/explore_page.dart';
+part 'features/map_page.dart';
+part 'features/downloads_preferences.dart';
+part 'widgets/shared_widgets.dart';
+part 'features/poi_detail_page.dart';
+part 'utils/poi_display_helpers.dart';
+
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+
+  const supabaseUrl = String.fromEnvironment('SUPABASE_URL');
+  const supabaseAnonKey = String.fromEnvironment('SUPABASE_ANON_KEY');
+  CatalogRepository? catalogRepository;
+  String? configurationError;
+
+  if (supabaseUrl.isEmpty || supabaseAnonKey.isEmpty) {
+    configurationError =
+        'Configura SUPABASE_URL y SUPABASE_ANON_KEY para cargar el catálogo.';
+  } else {
+    await Supabase.initialize(
+      url: supabaseUrl,
+      publishableKey: supabaseAnonKey,
+    );
+    catalogRepository = SupabaseCatalogRepository(Supabase.instance.client);
+  }
+
+  runApp(
+    TravelTacApp(
+      catalogRepository: catalogRepository,
+      catalogConfigurationError: configurationError,
+    ),
+  );
+}
