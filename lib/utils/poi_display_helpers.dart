@@ -1,7 +1,7 @@
 part of '../main.dart';
 
 const _eyebrowStyle = TextStyle(
-  color: _clay,
+  color: BrandColors.andes600,
   fontSize: 11,
   fontWeight: FontWeight.w800,
   letterSpacing: 1.3,

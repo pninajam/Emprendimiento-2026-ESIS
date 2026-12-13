@@ -181,7 +181,7 @@ class _ExplorePageState extends State<ExplorePage> {
     return CustomScrollView(
       slivers: [
         SliverPadding(
-          padding: const EdgeInsets.fromLTRB(22, 28, 22, 24),
+          padding: const EdgeInsets.fromLTRB(22, 16, 22, 24),
           sliver: SliverList(
             delegate: SliverChildListDelegate([
               Text('DESCUBRE A TU RITMO', style: _eyebrowStyle),
@@ -202,7 +202,7 @@ class _ExplorePageState extends State<ExplorePage> {
                   ),
                 ],
               ),
-              const SizedBox(height: 18),
+              const SizedBox(height: 12),
               TextField(
                 key: const Key('explore-search'),
                 controller: widget.controller,
@@ -212,7 +212,7 @@ class _ExplorePageState extends State<ExplorePage> {
                   hintText: 'Busca un punto de interés',
                   prefixIcon: const Icon(Icons.search_rounded, color: _clay),
                   filled: true,
-                  fillColor: Colors.white,
+                  fillColor: _sandLight,
                   border: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(16),
                     borderSide: const BorderSide(color: _line),
@@ -223,27 +223,38 @@ class _ExplorePageState extends State<ExplorePage> {
                   ),
                 ),
               ),
-              const SizedBox(height: 13),
+              const SizedBox(height: 8),
               SizedBox(
-                height: 42,
+                height: 38,
                 child: ListView.separated(
                   scrollDirection: Axis.horizontal,
                   itemCount: categories.length,
                   separatorBuilder: (_, _) => const SizedBox(width: 8),
                   itemBuilder: (context, index) {
                     final item = categories[index];
+                    final isWineCategory =
+                        item.toLowerCase().contains('vino') ||
+                        item.toLowerCase().contains('bodega');
                     return ChoiceChip(
                       label: Text(item),
                       selected: widget.category == item,
                       onSelected: (_) => widget.onCategoryChanged(item),
-                      selectedColor: _clay,
-                      backgroundColor: Colors.white,
+                      selectedColor: isWineCategory
+                          ? BrandColors.purple700
+                          : _clay,
+                      backgroundColor: isWineCategory
+                          ? BrandColors.purple50
+                          : _sandLight,
                       side: BorderSide(
-                        color: widget.category == item ? _clay : _line,
+                        color: widget.category == item
+                            ? (isWineCategory ? BrandColors.purple700 : _clay)
+                            : (isWineCategory ? BrandColors.purple100 : _line),
                       ),
                       labelStyle: TextStyle(
                         color: widget.category == item
                             ? Colors.white
+                            : isWineCategory
+                            ? BrandColors.purple700
                             : _charcoal,
                         fontWeight: FontWeight.w600,
                       ),
@@ -251,9 +262,13 @@ class _ExplorePageState extends State<ExplorePage> {
                   },
                 ),
               ),
-              const SizedBox(height: 10),
+              const SizedBox(height: 6),
               OutlinedButton.icon(
                 key: const Key('nearby-filter'),
+                style: OutlinedButton.styleFrom(
+                  foregroundColor: BrandColors.andes600,
+                  side: const BorderSide(color: BrandColors.andes500),
+                ),
                 onPressed: _isLoadingLocation || !canUseLocation
                     ? null
                     : _nearbyEnabled
@@ -284,7 +299,7 @@ class _ExplorePageState extends State<ExplorePage> {
                   key: const Key('location-error'),
                   padding: const EdgeInsets.all(12),
                   decoration: BoxDecoration(
-                    color: const Color(0xFFFFE8DF),
+                    color: BrandColors.amber100,
                     borderRadius: BorderRadius.circular(12),
                   ),
                   child: Row(
@@ -292,7 +307,7 @@ class _ExplorePageState extends State<ExplorePage> {
                     children: [
                       const Icon(
                         Icons.location_disabled_outlined,
-                        color: _clayDark,
+                        color: BrandColors.amber700,
                         size: 19,
                       ),
                       const SizedBox(width: 8),
@@ -300,7 +315,7 @@ class _ExplorePageState extends State<ExplorePage> {
                         child: Text(
                           _locationError!,
                           style: const TextStyle(
-                            color: _clayDark,
+                            color: BrandColors.amber700,
                             fontSize: 12,
                           ),
                         ),
@@ -314,7 +329,7 @@ class _ExplorePageState extends State<ExplorePage> {
                 Text(
                   'Radio de búsqueda: ${_radiusKm.round()} km',
                   style: const TextStyle(
-                    color: _charcoal,
+                    color: BrandColors.andes600,
                     fontSize: 13,
                     fontWeight: FontWeight.w600,
                   ),
@@ -330,7 +345,7 @@ class _ExplorePageState extends State<ExplorePage> {
                   onChanged: (value) => setState(() => _radiusKm = value),
                 ),
               ],
-              const SizedBox(height: 16),
+              const SizedBox(height: 8),
               if (_isLoadingCatalog) ...[
                 const Padding(
                   padding: EdgeInsets.symmetric(vertical: 28),
@@ -347,26 +362,24 @@ class _ExplorePageState extends State<ExplorePage> {
                 Text(
                   '${results.length} ${results.length == 1 ? 'punto de interés' : 'puntos de interés'}',
                   style: const TextStyle(
-                    color: _muted,
+                    color: BrandColors.andes600,
                     fontSize: 13,
                     fontWeight: FontWeight.w600,
                   ),
                 ),
-                const SizedBox(height: 5),
+                const SizedBox(height: 3),
                 Text(
                   _nearbyEnabled
                       ? 'Ordenados por distancia desde tu ubicación actual.'
                       : 'El filtro de cercanía solo solicita ubicación al activarlo.',
                   style: const TextStyle(color: _muted, fontSize: 11),
                 ),
-                const SizedBox(height: 10),
+                const SizedBox(height: 6),
                 if (results.isEmpty)
                   const _EmptyState(
                     icon: Icons.travel_explore_rounded,
                     title: 'No hay puntos de interés para mostrar',
-                    message:
-                        'Prueba otra búsqueda o categoría. El catálogo se '
-                        'actualiza desde Supabase.',
+                    message: 'Prueba otra búsqueda o categoría.',
                   )
                 else
                   ...results.map(
@@ -383,7 +396,7 @@ class _ExplorePageState extends State<ExplorePage> {
                   ),
                 const SizedBox(height: 6),
                 const Text(
-                  'Catálogo público de TravelTac · datos cargados desde Supabase.',
+                  'Catálogo público de TACNA GO.',
                   textAlign: TextAlign.center,
                   style: TextStyle(color: _muted, fontSize: 11),
                 ),

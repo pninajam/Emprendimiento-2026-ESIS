@@ -1,13 +1,13 @@
 part of '../main.dart';
 
-const _sand = Color(0xFFEEE0C2);
-const _sandLight = Color(0xFFFBF5E7);
-const _clay = Color(0xFFA94F32);
-const _clayDark = Color(0xFF773A2B);
-const _ochre = Color(0xFFC18A35);
-const _charcoal = Color(0xFF38291F);
-const _muted = Color(0xFF786858);
-const _line = Color(0xFFD9C8A7);
+const _sand = BrandColors.desert100;
+const _sandLight = BrandColors.desert50;
+const _clay = BrandColors.terracotta500;
+const _clayDark = BrandColors.terracotta700;
+const _ochre = BrandColors.terracotta600;
+const _charcoal = BrandColors.desert900;
+const _muted = BrandColors.desert800;
+const _line = BrandColors.desert200;
 const _nearbyRadiusKm = 25.0;
 const _tacnaCenter = LatLng(-18.014, -70.253);
 
@@ -24,7 +24,7 @@ class TravelTacApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-      title: 'TravelTac',
+      title: 'TACNA GO',
       debugShowCheckedModeBanner: false,
       theme: ThemeData(
         useMaterial3: true,
@@ -32,7 +32,10 @@ class TravelTacApp extends StatelessWidget {
         colorScheme: ColorScheme.fromSeed(
           seedColor: _clay,
           primary: _clay,
-          secondary: _ochre,
+          secondary: BrandColors.andes500,
+          tertiary: BrandColors.andes600,
+          primaryContainer: BrandColors.terracotta100,
+          onPrimaryContainer: BrandColors.terracotta700,
           surface: _sandLight,
           onSurface: _charcoal,
         ),

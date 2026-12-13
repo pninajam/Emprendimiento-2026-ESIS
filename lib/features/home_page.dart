@@ -1,5 +1,7 @@
 part of '../main.dart';
 
+const _splashDuration = Duration(milliseconds: 1500);
+
 class TravelTacHome extends StatefulWidget {
   const TravelTacHome({
     this.catalogRepository,
@@ -18,47 +20,72 @@ class _TravelTacHomeState extends State<TravelTacHome> {
   int _tabIndex = 0;
   String _query = '';
   String _category = 'Todos';
-  final Set<String> _downloadedPois = {};
   final _exploreController = TextEditingController();
+  late final OfflinePackageManager _offlinePackageManager;
+  Timer? _splashTimer;
+  bool _showSplash = true;
+
+  @override
+  void initState() {
+    super.initState();
+    _offlinePackageManager = OfflinePackageManager(
+      catalogRepository: widget.catalogRepository,
+    );
+    unawaited(_offlinePackageManager.load());
+    _splashTimer = Timer(_splashDuration, () {
+      if (mounted) setState(() => _showSplash = false);
+    });
+  }
 
   @override
   void dispose() {
+    _splashTimer?.cancel();
     _exploreController.dispose();
+    _offlinePackageManager.dispose();
     super.dispose();
   }
 
-  void _openExplore({String? query, String? category}) {
+  void _openExplore({String? category}) {
     setState(() {
       _tabIndex = 1;
-      if (query != null) {
-        _query = query;
-        _exploreController.text = query;
-      }
       if (category != null) _category = category;
     });
   }
 
   void _openPoi(Poi poi) {
+    Poi? offlinePoi;
+    for (final item in _offlinePackageManager.offlinePois) {
+      if (item.id == poi.id) {
+        offlinePoi = item;
+        break;
+      }
+    }
+    final poiToOpen = offlinePoi ?? poi;
     Navigator.of(context).push(
       MaterialPageRoute<void>(
         builder: (context) => PoiDetailPage(
-          poi: poi,
-          isDownloaded: _downloadedPois.contains(poi.name),
-          onDownload: () {
-            setState(() => _downloadedPois.add(poi.name));
-          },
+          poi: poiToOpen,
+          isDownloaded: offlinePoi != null,
+          onDownload: _startOfflinePackageDownload,
         ),
       ),
     );
   }
 
+  void _startOfflinePackageDownload() {
+    Navigator.of(context).pop();
+    setState(() => _tabIndex = 3);
+    unawaited(_offlinePackageManager.downloadPackage());
+  }
+
   @override
   Widget build(BuildContext context) {
+    if (_showSplash) return const _TravelTacSplashScreen();
+
     final pages = [
       HomePage(
         catalogRepository: widget.catalogRepository,
         configurationError: widget.catalogConfigurationError,
-        onSearch: (query) => _openExplore(query: query),
         onExplore: () => _openExplore(),
         onMap: () => setState(() => _tabIndex = 2),
         onCategory: (category) => _openExplore(category: category),
@@ -76,17 +103,15 @@ class _TravelTacHomeState extends State<TravelTacHome> {
       ),
       MapPage(
         catalogRepository: widget.catalogRepository,
+        offlinePackageManager: _offlinePackageManager,
         isActive: _tabIndex == 2,
         onPoiTap: _openPoi,
       ),
       DownloadsPage(
-        downloadedPois: _samplePois
-            .where((poi) => _downloadedPois.contains(poi.name))
-            .toList(),
-        onDownload: (poi) => setState(() => _downloadedPois.add(poi.name)),
+        offlinePackageManager: _offlinePackageManager,
+        configurationError: widget.catalogConfigurationError,
         onPoiTap: _openPoi,
       ),
-      const PreferencesPage(),
     ];
 
     return Scaffold(
@@ -119,12 +144,102 @@ class _TravelTacHomeState extends State<TravelTacHome> {
             selectedIcon: Icon(Icons.download_rounded),
             label: 'Offline',
           ),
-          NavigationDestination(
-            icon: Icon(Icons.tune_rounded),
-            selectedIcon: Icon(Icons.tune_rounded),
-            label: 'Ajustes',
-          ),
         ],
+      ),
+    );
+  }
+}
+
+class _TravelTacSplashScreen extends StatelessWidget {
+  const _TravelTacSplashScreen();
+
+  @override
+  Widget build(BuildContext context) {
+    return TweenAnimationBuilder<double>(
+      tween: Tween(begin: 0.96, end: 1),
+      duration: _splashDuration,
+      builder: (context, scale, child) =>
+          Transform.scale(scale: scale, child: child),
+      child: Scaffold(
+        key: const Key('travel-tac-splash'),
+        backgroundColor: const Color(0xFF102A43),
+        body: SafeArea(
+          child: Center(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Container(
+                  width: 148,
+                  height: 148,
+                  decoration: BoxDecoration(
+                    color: const Color(0xFF20B8B0),
+                    shape: BoxShape.circle,
+                    border: Border.all(
+                      color: Colors.white.withValues(alpha: 0.16),
+                      width: 7,
+                    ),
+                  ),
+                  child: Stack(
+                    alignment: Alignment.center,
+                    children: [
+                      const Positioned(
+                        top: 21,
+                        right: 24,
+                        child: Icon(
+                          Icons.wb_sunny_rounded,
+                          color: Color(0xFFF5B942),
+                          size: 40,
+                        ),
+                      ),
+                      const Icon(
+                        Icons.landscape_rounded,
+                        color: Color(0xFF102A43),
+                        size: 94,
+                      ),
+                      const Positioned(
+                        bottom: 23,
+                        child: Icon(
+                          Icons.route_rounded,
+                          color: Colors.white,
+                          size: 31,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 28),
+                const Text(
+                  'TACNA GO',
+                  style: TextStyle(
+                    color: Colors.white,
+                    fontSize: 36,
+                    fontWeight: FontWeight.w800,
+                    letterSpacing: 3,
+                  ),
+                ),
+                const SizedBox(height: 10),
+                const Text(
+                  'RUTAS · HISTORIAS · AVENTURAS',
+                  style: TextStyle(
+                    color: Color(0xFF8EE3D8),
+                    fontSize: 12,
+                    fontWeight: FontWeight.w700,
+                    letterSpacing: 1.6,
+                  ),
+                ),
+                const SizedBox(height: 28),
+                Container(
+                  width: 54,
+                  height: 5,
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFF5B942),
+                    borderRadius: BorderRadius.circular(5),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
       ),
     );
   }
@@ -134,7 +249,6 @@ class HomePage extends StatefulWidget {
   const HomePage({
     required this.catalogRepository,
     required this.configurationError,
-    required this.onSearch,
     required this.onExplore,
     required this.onMap,
     required this.onCategory,
@@ -144,7 +258,6 @@ class HomePage extends StatefulWidget {
 
   final CatalogRepository? catalogRepository;
   final String? configurationError;
-  final ValueChanged<String> onSearch;
   final VoidCallback onExplore;
   final VoidCallback onMap;
   final ValueChanged<String> onCategory;
@@ -194,7 +307,9 @@ class _HomePageState extends State<HomePage> {
     final catalog = _catalog;
     final pois = catalog?.pois ?? const <Poi>[];
     final categories = catalog?.categories ?? const <String>[];
-    final featured = pois.isEmpty ? null : pois.first;
+    final featured = pois.isEmpty
+        ? null
+        : pois.firstWhere((poi) => poi.id == '30', orElse: () => pois.first);
     final otherPois = featured == null
         ? const <Poi>[]
         : pois.where((poi) => poi.id != featured.id).take(4);
@@ -214,7 +329,7 @@ class _HomePageState extends State<HomePage> {
                         Text('TU PRÓXIMA AVENTURA', style: _eyebrowStyle),
                         const SizedBox(height: 3),
                         Text(
-                          'Descubre Tacna',
+                          'TACNA GO',
                           style: Theme.of(context).textTheme.headlineMedium,
                         ),
                       ],
@@ -246,64 +361,7 @@ class _HomePageState extends State<HomePage> {
                 'Historias, paisajes y cultura te esperan.',
                 style: TextStyle(color: _muted, fontSize: 15),
               ),
-              const SizedBox(height: 20),
-              Container(
-                padding: const EdgeInsets.fromLTRB(15, 14, 15, 10),
-                decoration: BoxDecoration(
-                  color: _sand,
-                  borderRadius: BorderRadius.circular(22),
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    const Text(
-                      '¿Qué te gustaría conocer?',
-                      style: TextStyle(
-                        color: _charcoal,
-                        fontSize: 14,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                    const SizedBox(height: 10),
-                    _HomeSearchField(onSubmit: widget.onSearch),
-                  ],
-                ),
-              ),
               const SizedBox(height: 23),
-              _SectionHeading(
-                title: 'Explora por interés',
-                action: 'Ver todo',
-                onAction: widget.onExplore,
-              ),
-              const SizedBox(height: 11),
-              SizedBox(
-                height: 43,
-                child: ListView.separated(
-                  scrollDirection: Axis.horizontal,
-                  itemCount: categories.length,
-                  separatorBuilder: (_, _) => const SizedBox(width: 9),
-                  itemBuilder: (context, index) {
-                    final category = categories[index];
-                    return ActionChip(
-                      onPressed: () => widget.onCategory(category),
-                      avatar: Icon(
-                        _categoryIcon(category),
-                        size: 17,
-                        color: _clayDark,
-                      ),
-                      label: Text(category),
-                      backgroundColor: Colors.white,
-                      side: const BorderSide(color: _line),
-                      labelStyle: const TextStyle(
-                        color: _charcoal,
-                        fontWeight: FontWeight.w600,
-                      ),
-                      padding: const EdgeInsets.symmetric(horizontal: 8),
-                    );
-                  },
-                ),
-              ),
-              const SizedBox(height: 27),
               if (_isLoading)
                 const Padding(
                   padding: EdgeInsets.symmetric(vertical: 36),
@@ -331,30 +389,71 @@ class _HomePageState extends State<HomePage> {
                 ),
                 const SizedBox(height: 13),
                 _FeaturedPoiCard(
+                  key: ValueKey('home-featured-poi-${featured.id}'),
                   poi: featured,
                   onTap: () => widget.onPoiTap(featured),
                 ),
-                if (otherPois.isNotEmpty) ...[
-                  const SizedBox(height: 26),
-                  _SectionHeading(
-                    title: 'También puedes visitar',
-                    action: 'Explorar',
-                    onAction: widget.onExplore,
+              ],
+              if (categories.isNotEmpty) ...[
+                const SizedBox(height: 27),
+                _SectionHeading(
+                  title: 'Explora por interés',
+                  action: 'Ver todo',
+                  onAction: widget.onExplore,
+                ),
+                const SizedBox(height: 11),
+                SizedBox(
+                  height: 43,
+                  child: ListView.separated(
+                    scrollDirection: Axis.horizontal,
+                    itemCount: categories.length,
+                    separatorBuilder: (_, _) => const SizedBox(width: 9),
+                    itemBuilder: (context, index) {
+                      final category = categories[index];
+                      return ActionChip(
+                        onPressed: () => widget.onCategory(category),
+                        avatar: Icon(
+                          _categoryIcon(category),
+                          size: 17,
+                          color: _clayDark,
+                        ),
+                        label: Text(category),
+                        backgroundColor: _sandLight,
+                        side: const BorderSide(color: _line),
+                        labelStyle: const TextStyle(
+                          color: _charcoal,
+                          fontWeight: FontWeight.w600,
+                        ),
+                        padding: const EdgeInsets.symmetric(horizontal: 8),
+                      );
+                    },
                   ),
-                  const SizedBox(height: 11),
-                  ...otherPois.map(
-                    (poi) => Padding(
-                      padding: const EdgeInsets.only(bottom: 10),
-                      child: _PoiListTile(
-                        poi: poi,
-                        onTap: () => widget.onPoiTap(poi),
-                      ),
+                ),
+              ],
+              if (!_isLoading &&
+                  _catalogError == null &&
+                  otherPois.isNotEmpty) ...[
+                const SizedBox(height: 27),
+                _SectionHeading(
+                  title: 'También puedes visitar',
+                  action: 'Explorar',
+                  onAction: widget.onExplore,
+                ),
+                const SizedBox(height: 11),
+                ...otherPois.map(
+                  (poi) => Padding(
+                    padding: const EdgeInsets.only(bottom: 10),
+                    child: _PoiListTile(
+                      poi: poi,
+                      onTap: () => widget.onPoiTap(poi),
                     ),
                   ),
-                ],
+                ),
+              ],
+              if (!_isLoading && _catalogError == null && featured != null) ...[
                 const SizedBox(height: 6),
                 const Text(
-                  'Catálogo público de TravelTac · datos cargados desde Supabase.',
+                  'Catálogo público de TACNA GO.',
                   textAlign: TextAlign.center,
                   style: TextStyle(color: _muted, fontSize: 11),
                 ),
@@ -363,60 +462,6 @@ class _HomePageState extends State<HomePage> {
           ),
         ),
       ],
-    );
-  }
-}
-
-class _HomeSearchField extends StatefulWidget {
-  const _HomeSearchField({required this.onSubmit});
-
-  final ValueChanged<String> onSubmit;
-
-  @override
-  State<_HomeSearchField> createState() => _HomeSearchFieldState();
-}
-
-class _HomeSearchFieldState extends State<_HomeSearchField> {
-  final _controller = TextEditingController();
-
-  @override
-  void dispose() {
-    _controller.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return TextField(
-      key: const Key('home-search'),
-      controller: _controller,
-      textInputAction: TextInputAction.search,
-      onSubmitted: (value) => widget.onSubmit(value.trim()),
-      decoration: InputDecoration(
-        hintText: '¿Qué quieres descubrir?',
-        hintStyle: const TextStyle(color: _muted),
-        prefixIcon: const Icon(Icons.search_rounded, color: _clay),
-        suffixIcon: IconButton(
-          tooltip: 'Buscar',
-          onPressed: () => widget.onSubmit(_controller.text.trim()),
-          icon: const Icon(Icons.arrow_forward_rounded, color: _clay),
-        ),
-        filled: true,
-        fillColor: Colors.white,
-        contentPadding: const EdgeInsets.symmetric(vertical: 15),
-        border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(15),
-          borderSide: BorderSide.none,
-        ),
-        enabledBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(15),
-          borderSide: BorderSide.none,
-        ),
-        focusedBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(15),
-          borderSide: const BorderSide(color: _clay, width: 1.5),
-        ),
-      ),
     );
   }
 }
@@ -453,13 +498,18 @@ class _SectionHeading extends StatelessWidget {
 }
 
 class _FeaturedPoiCard extends StatelessWidget {
-  const _FeaturedPoiCard({required this.poi, required this.onTap});
+  const _FeaturedPoiCard({required this.poi, required this.onTap, super.key});
 
   final Poi poi;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
+    final coverImageUrl = poi.coverImageUrl;
+    final localCoverPath = coverImageUrl == null
+        ? null
+        : poi.localAssetPaths[coverImageUrl];
+
     return Material(
       color: _clayDark,
       borderRadius: BorderRadius.circular(23),
@@ -470,24 +520,56 @@ class _FeaturedPoiCard extends StatelessWidget {
           height: 212,
           child: Stack(
             children: [
-              Positioned(
-                right: -18,
-                top: -26,
-                child: Icon(
-                  Icons.landscape_rounded,
-                  size: 190,
-                  color: Colors.white.withValues(alpha: 0.09),
+              if (localCoverPath != null)
+                Positioned.fill(
+                  child: Image.file(
+                    File(localCoverPath),
+                    fit: BoxFit.cover,
+                    errorBuilder: (_, _, _) => const SizedBox.expand(),
+                  ),
+                )
+              else if (coverImageUrl != null)
+                Positioned.fill(
+                  child: Image.network(
+                    coverImageUrl,
+                    fit: BoxFit.cover,
+                    errorBuilder: (_, _, _) => const SizedBox.expand(),
+                  ),
+                ),
+              Positioned.fill(
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      begin: Alignment.topCenter,
+                      end: Alignment.bottomCenter,
+                      colors: [
+                        BrandColors.desert900.withValues(alpha: 0.2),
+                        BrandColors.desert900.withValues(alpha: 0.86),
+                      ],
+                    ),
+                  ),
                 ),
               ),
-              Positioned(
-                right: 25,
-                top: 31,
-                child: Icon(
-                  Icons.wb_sunny_rounded,
-                  size: 42,
-                  color: _sand.withValues(alpha: 0.82),
+              if (coverImageUrl == null) ...[
+                Positioned(
+                  right: -18,
+                  top: -26,
+                  child: Icon(
+                    Icons.landscape_rounded,
+                    size: 190,
+                    color: Colors.white.withValues(alpha: 0.09),
+                  ),
                 ),
-              ),
+                Positioned(
+                  right: 25,
+                  top: 31,
+                  child: Icon(
+                    Icons.wb_sunny_rounded,
+                    size: 42,
+                    color: _sand.withValues(alpha: 0.82),
+                  ),
+                ),
+              ],
               Padding(
                 padding: const EdgeInsets.all(20),
                 child: Column(

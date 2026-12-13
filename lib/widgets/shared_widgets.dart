@@ -30,18 +30,25 @@ class _CatalogErrorState extends StatelessWidget {
       key: const Key('catalog-error'),
       padding: const EdgeInsets.all(17),
       decoration: BoxDecoration(
-        color: const Color(0xFFFFE8DF),
+        color: BrandColors.red100,
         borderRadius: BorderRadius.circular(17),
         border: Border.all(color: _clay.withValues(alpha: 0.25)),
       ),
       child: Column(
         children: [
-          const Icon(Icons.cloud_off_rounded, color: _clayDark, size: 30),
+          const Icon(
+            Icons.cloud_off_rounded,
+            color: BrandColors.red700,
+            size: 30,
+          ),
           const SizedBox(height: 9),
           const Text(
             'No se pudo cargar el catálogo',
             textAlign: TextAlign.center,
-            style: TextStyle(color: _clayDark, fontWeight: FontWeight.w700),
+            style: TextStyle(
+              color: BrandColors.red700,
+              fontWeight: FontWeight.w700,
+            ),
           ),
           const SizedBox(height: 7),
           SelectableText(
@@ -80,7 +87,7 @@ class _EmptyState extends StatelessWidget {
       width: double.infinity,
       padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 34),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: _sandLight,
         borderRadius: BorderRadius.circular(20),
         border: Border.all(color: _line),
       ),
@@ -118,8 +125,11 @@ class _PoiListTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isWineCategory =
+        poi.category.toLowerCase().contains('vino') ||
+        poi.category.toLowerCase().contains('bodega');
     return Material(
-      color: Colors.white,
+      color: _sandLight,
       borderRadius: BorderRadius.circular(17),
       child: InkWell(
         onTap: onTap,
@@ -136,7 +146,9 @@ class _PoiListTile extends StatelessWidget {
                 width: 50,
                 height: 50,
                 decoration: BoxDecoration(
-                  color: poi.color.withValues(alpha: 0.12),
+                  color: isWineCategory
+                      ? BrandColors.purple100
+                      : poi.color.withValues(alpha: 0.12),
                   borderRadius: BorderRadius.circular(14),
                 ),
                 child: Icon(poi.icon, color: poi.color, size: 25),
@@ -148,12 +160,16 @@ class _PoiListTile extends StatelessWidget {
                   children: [
                     Text(
                       poi.category.toUpperCase(),
-                      style: const TextStyle(
-                        color: _clay,
-                        fontSize: 10,
-                        fontWeight: FontWeight.w800,
-                        letterSpacing: 0.8,
-                      ),
+                      style:
+                          const TextStyle(
+                            fontSize: 10,
+                            fontWeight: FontWeight.w800,
+                            letterSpacing: 0.8,
+                          ).copyWith(
+                            color: isWineCategory
+                                ? BrandColors.purple700
+                                : _clay,
+                          ),
                     ),
                     const SizedBox(height: 3),
                     Text(
